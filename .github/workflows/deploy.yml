@@ -1,0 +1,154 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # OIDC to Azure and AWS
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: 1.10.5
+  API_APP_NAME: cse415-gallery-api-umurpasa
+  AWS_REGION: eu-central-1
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+jobs:
+  infra-aws:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Build Lambda package
+        run: ./scripts/build-lambda.sh
+      - name: Terraform apply (AWS)
+        working-directory: infra/aws
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TFSTATE_AWS_BUCKET }}" \
+            -backend-config="region=${AWS_REGION}"
+          terraform apply -input=false -auto-approve -var="api_app_name=${API_APP_NAME}"
+
+  infra-azure:
+    needs: infra-aws
+    runs-on: ubuntu-latest
+    outputs:
+      web_url: ${{ steps.out.outputs.web_url }}
+      api_url: ${{ steps.out.outputs.api_url }}
+      swa_name: ${{ steps.out.outputs.swa_name }}
+      resource_group: ${{ steps.out.outputs.resource_group }}
+      client_id: ${{ steps.out.outputs.client_id }}
+      tenant_id: ${{ steps.out.outputs.tenant_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      # AWS access is needed only to read the AWS stack's remote state.
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Terraform apply (Azure)
+        working-directory: infra/azure
+        run: |
+          terraform init -input=false \
+            -backend-config="storage_account_name=${{ vars.TFSTATE_AZURE_SA }}"
+          terraform apply -input=false -auto-approve \
+            -var="api_app_name=${API_APP_NAME}" \
+            -var="aws_state_bucket=${{ vars.TFSTATE_AWS_BUCKET }}"
+      - id: out
+        working-directory: infra/azure
+        run: |
+          echo "web_url=$(terraform output -raw web_url)" >> "$GITHUB_OUTPUT"
+          echo "api_url=$(terraform output -raw api_url)" >> "$GITHUB_OUTPUT"
+          echo "swa_name=$(terraform output -raw static_web_app_name)" >> "$GITHUB_OUTPUT"
+          echo "resource_group=$(terraform output -raw resource_group)" >> "$GITHUB_OUTPUT"
+          echo "client_id=$(terraform output -raw entra_client_id)" >> "$GITHUB_OUTPUT"
+          echo "tenant_id=$(terraform output -raw entra_tenant_id)" >> "$GITHUB_OUTPUT"
+
+  deploy-api:
+    needs: infra-azure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Deploy function code
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ env.API_APP_NAME }}
+          package: api
+          sku: flexconsumption
+          remote-build: true
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 12); do
+            curl -fsS "${{ needs.infra-azure.outputs.api_url }}/api/health" && exit 0
+            sleep 10
+          done
+          exit 1
+
+  deploy-web:
+    needs: infra-azure
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Generate config.js
+        run: |
+          cat > web/config.js <<EOF
+          window.APP_CONFIG = {
+            clientId: "${{ needs.infra-azure.outputs.client_id }}",
+            tenantId: "${{ needs.infra-azure.outputs.tenant_id }}",
+            apiUrl: "${{ needs.infra-azure.outputs.api_url }}",
+            gaMeasurementId: "${{ vars.GA4_MEASUREMENT_ID }}"
+          };
+          EOF
+      # The deployment token is fetched at run time and never stored.
+      - name: Get deployment token
+        id: swa
+        run: |
+          token=$(az staticwebapp secrets list \
+            --name "${{ needs.infra-azure.outputs.swa_name }}" \
+            --resource-group "${{ needs.infra-azure.outputs.resource_group }}" \
+            --query properties.apiKey -o tsv)
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
+      - name: Deploy static site
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
+          action: upload
+          app_location: web
+          skip_app_build: true
+          skip_api_build: true
+      - run: echo "Site: ${{ needs.infra-azure.outputs.web_url }}" >> "$GITHUB_STEP_SUMMARY"

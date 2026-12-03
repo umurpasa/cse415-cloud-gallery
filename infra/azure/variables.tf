@@ -1,0 +1,24 @@
+variable "location" {
+  type    = string
+  default = "swedencentral"
+}
+
+variable "swa_location" {
+  description = "Static Web Apps is offered in a few regions only"
+  type        = string
+  default     = "westeurope"
+}
+
+variable "api_app_name" {
+  description = "Globally unique Function App name (also used by infra/aws for the callback URL)"
+  type        = string
+}
+
+variable "aws_state_bucket" {
+  type = string
+}
+
+variable "aws_region" {
+  type    = string
+  default = "eu-central-1"
+}

@@ -1,0 +1,60 @@
+name: Destroy
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "destroy" to remove all resources on both clouds'
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  TF_VERSION: 1.10.5
+  API_APP_NAME: cse415-gallery-api-umurpasa
+  AWS_REGION: eu-central-1
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+jobs:
+  destroy:
+    if: github.event.inputs.confirm == 'destroy'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Build Lambda package (needed by the AWS config)
+        run: ./scripts/build-lambda.sh
+      # Azure first: it reads the AWS stack's outputs.
+      - name: Destroy Azure
+        working-directory: infra/azure
+        run: |
+          terraform init -input=false -backend-config="storage_account_name=${{ vars.TFSTATE_AZURE_SA }}"
+          terraform destroy -input=false -auto-approve \
+            -var="api_app_name=${API_APP_NAME}" \
+            -var="aws_state_bucket=${{ vars.TFSTATE_AWS_BUCKET }}"
+      - name: Destroy AWS
+        working-directory: infra/aws
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TFSTATE_AWS_BUCKET }}" \
+            -backend-config="region=${AWS_REGION}"
+          terraform destroy -input=false -auto-approve -var="api_app_name=${API_APP_NAME}"

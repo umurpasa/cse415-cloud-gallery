@@ -1,0 +1,6 @@
+azure-functions==1.23.0
+azure-identity==1.23.0
+azure-keyvault-secrets==4.10.0
+azure-cosmos==4.9.0
+boto3==1.38.46
+PyJWT[crypto]==2.10.1
