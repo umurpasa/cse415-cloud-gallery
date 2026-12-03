@@ -151,4 +151,5 @@ jobs:
           app_location: web
           skip_app_build: true
           skip_api_build: true
-      - run: echo "Site: ${{ needs.infra-azure.outputs.web_url }}" >> "$GITHUB_STEP_SUMMARY"
+      - name: Summary
+        run: echo "Site - ${{ needs.infra-azure.outputs.web_url }}" >> "$GITHUB_STEP_SUMMARY"
