@@ -1,8 +1,12 @@
 /* global APP_CONFIG, msal */
-window.addEventListener("error", (e) => {
-  console.error(e.error || e.message);
-  document.getElementById("signed-out").textContent = `Error: ${e.message}`;
-});
+function showError(msg) {
+  console.error(msg);
+  const el = document.getElementById("error");
+  el.textContent = `Error: ${msg}`;
+  el.hidden = false;
+}
+window.addEventListener("error", (e) => showError(e.message));
+window.addEventListener("unhandledrejection", (e) => showError(e.reason && (e.reason.errorMessage || e.reason.message) || e.reason));
 const cfg = window.APP_CONFIG;
 const scope = `api://${cfg.clientId}/access_as_user`;
 
@@ -129,7 +133,8 @@ $("upload-form").addEventListener("submit", async (e) => {
   }
 });
 
-$("sign-in").onclick = () => msalApp.loginRedirect({ scopes: [scope] });
+$("sign-in").onclick = () =>
+  msalApp.loginRedirect({ scopes: [scope] }).catch((err) => showError(err.errorMessage || err.message));
 $("sign-out").onclick = () => msalApp.logoutRedirect();
 
 msalApp.handleRedirectPromise().then((result) => {
@@ -142,4 +147,4 @@ msalApp.handleRedirectPromise().then((result) => {
     msalApp.setActiveAccount(account);
     showSignedIn(account);
   }
-});
+}).catch((err) => showError(err.errorMessage || err.message));

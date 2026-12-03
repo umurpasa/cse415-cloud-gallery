@@ -72,3 +72,4 @@ figcaption {
 }
 figcaption button { padding: 4px 8px; font-size: 12px; background: #fff; color: #b42318; border-color: #e4a3a0; }
 footer { text-align: center; color: #6b7280; font-size: 13px; padding: 32px; }
+.error { background: #fdecea; color: #b42318; border: 1px solid #f5c2bd; padding: 10px 14px; border-radius: 6px; white-space: pre-wrap; }
