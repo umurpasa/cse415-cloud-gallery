@@ -6,7 +6,9 @@
 #   - budget alert
 set -euo pipefail
 
-GITHUB_REPO="umurpasa/cse415-cloud-gallery"
+# GitHub now puts immutable owner/repo IDs in the OIDC subject:
+#   repo:<owner>@<owner_id>/<repo>@<repo_id>:...
+OIDC_REPO="umurpasa@55125651/cse415-cloud-gallery@1482225649"
 REGION="eu-central-1"
 BUDGET_EMAIL="${BUDGET_EMAIL:?set BUDGET_EMAIL=you@example.com before running}"
 
@@ -48,7 +50,7 @@ cat > /tmp/trust.json <<EOF
     "Action": "sts:AssumeRoleWithWebIdentity",
     "Condition": {
       "StringEquals": {"token.actions.githubusercontent.com:aud": "sts.amazonaws.com"},
-      "StringLike": {"token.actions.githubusercontent.com:sub": "repo:${GITHUB_REPO}:*"}
+      "StringLike": {"token.actions.githubusercontent.com:sub": "repo:${OIDC_REPO}:*"}
     }
   }]
 }

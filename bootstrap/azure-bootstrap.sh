@@ -6,7 +6,9 @@
 #   - budget alert
 set -euo pipefail
 
-GITHUB_REPO="umurpasa/cse415-cloud-gallery"
+# GitHub now puts immutable owner/repo IDs in the OIDC subject:
+#   repo:<owner>@<owner_id>/<repo>@<repo_id>:...
+OIDC_REPO="umurpasa@55125651/cse415-cloud-gallery@1482225649"
 LOCATION="swedencentral"
 STATE_RG="tfstate-rg"
 BUDGET_EMAIL="${BUDGET_EMAIL:?set BUDGET_EMAIL=you@example.com before running}"
@@ -40,7 +42,7 @@ SP_OID=$(az ad sp show --id "$APP_ID" --query id -o tsv)
 
 add_fic () {
   local name=$1 subject=$2
-  az ad app federated-credential show --id "$APP_ID" --federated-credential-id "$name" -o none 2>/dev/null && return
+  az ad app federated-credential delete --id "$APP_ID" --federated-credential-id "$name" -o none 2>/dev/null || true
   az ad app federated-credential create --id "$APP_ID" --parameters "{
     \"name\": \"$name\",
     \"issuer\": \"https://token.actions.githubusercontent.com\",
@@ -48,8 +50,8 @@ add_fic () {
     \"audiences\": [\"api://AzureADTokenExchange\"]
   }" -o none
 }
-add_fic gh-main "repo:${GITHUB_REPO}:ref:refs/heads/main"
-add_fic gh-pr   "repo:${GITHUB_REPO}:pull_request"
+add_fic gh-main "repo:${OIDC_REPO}:ref:refs/heads/main"
+add_fic gh-pr   "repo:${OIDC_REPO}:pull_request"
 
 echo "Assigning roles..."
 # Owner: Terraform creates role assignments (Function -> Key Vault / Cosmos)
