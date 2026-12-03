@@ -33,7 +33,7 @@ data "azuread_client_config" "current" {}
 # AWS outputs: bucket name, presigner keys, callback secret.
 data "terraform_remote_state" "aws" {
   backend = "s3"
-  config  = {
+  config = {
     bucket = var.aws_state_bucket
     key    = "gallery/aws.tfstate"
     region = var.aws_region
