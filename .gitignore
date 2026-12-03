@@ -1,0 +1,26 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.example.tfvars
+crash.log
+*.tfplan
+
+# Secrets / local config
+.env
+.env.*
+local.settings.json
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.python_packages/
+
+# Build output
+dist/
+*.zip
+.DS_Store
