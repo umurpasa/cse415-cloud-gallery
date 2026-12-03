@@ -1,4 +1,8 @@
 /* global APP_CONFIG, msal */
+window.addEventListener("error", (e) => {
+  console.error(e.error || e.message);
+  document.getElementById("signed-out").textContent = `Error: ${e.message}`;
+});
 const cfg = window.APP_CONFIG;
 const scope = `api://${cfg.clientId}/access_as_user`;
 
