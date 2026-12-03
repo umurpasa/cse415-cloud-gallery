@@ -3,11 +3,11 @@ output "resource_group" {
 }
 
 output "web_url" {
-  value = "https://${azurerm_static_web_app.web.default_host_name}"
+  value = local.web_origin
 }
 
-output "static_web_app_name" {
-  value = azurerm_static_web_app.web.name
+output "web_storage_account" {
+  value = azurerm_storage_account.web.name
 }
 
 output "api_url" {

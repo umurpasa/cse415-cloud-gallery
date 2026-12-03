@@ -7,7 +7,7 @@ photos, and an event-triggered function on AWS creates thumbnails.
 
 | Part | Cloud | Service |
 |---|---|---|
-| Web front end | Azure | Static Web Apps (Free) |
+| Web front end | Azure | Storage static website |
 | API | Azure | Functions, Flex Consumption (Python) |
 | Database | Azure | Cosmos DB (free tier) |
 | Secrets | Azure + AWS | Key Vault, Secrets Manager |

@@ -55,7 +55,7 @@ jobs:
     outputs:
       web_url: ${{ steps.out.outputs.web_url }}
       api_url: ${{ steps.out.outputs.api_url }}
-      swa_name: ${{ steps.out.outputs.swa_name }}
+      web_storage: ${{ steps.out.outputs.web_storage }}
       resource_group: ${{ steps.out.outputs.resource_group }}
       client_id: ${{ steps.out.outputs.client_id }}
       tenant_id: ${{ steps.out.outputs.tenant_id }}
@@ -83,7 +83,7 @@ jobs:
         run: |
           echo "web_url=$(terraform output -raw web_url)" >> "$GITHUB_OUTPUT"
           echo "api_url=$(terraform output -raw api_url)" >> "$GITHUB_OUTPUT"
-          echo "swa_name=$(terraform output -raw static_web_app_name)" >> "$GITHUB_OUTPUT"
+          echo "web_storage=$(terraform output -raw web_storage_account)" >> "$GITHUB_OUTPUT"
           echo "resource_group=$(terraform output -raw resource_group)" >> "$GITHUB_OUTPUT"
           echo "client_id=$(terraform output -raw entra_client_id)" >> "$GITHUB_OUTPUT"
           echo "tenant_id=$(terraform output -raw entra_tenant_id)" >> "$GITHUB_OUTPUT"
@@ -133,23 +133,10 @@ jobs:
             gaMeasurementId: "${{ vars.GA4_MEASUREMENT_ID }}"
           };
           EOF
-      # The deployment token is fetched at run time and never stored.
-      - name: Get deployment token
-        id: swa
+      - name: Upload static site
         run: |
-          token=$(az staticwebapp secrets list \
-            --name "${{ needs.infra-azure.outputs.swa_name }}" \
-            --resource-group "${{ needs.infra-azure.outputs.resource_group }}" \
-            --query properties.apiKey -o tsv)
-          echo "::add-mask::$token"
-          echo "token=$token" >> "$GITHUB_OUTPUT"
-      - name: Deploy static site
-        uses: Azure/static-web-apps-deploy@v1
-        with:
-          azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
-          action: upload
-          app_location: web
-          skip_app_build: true
-          skip_api_build: true
+          az storage blob upload-batch --auth-mode login \
+            --account-name "${{ needs.infra-azure.outputs.web_storage }}" \
+            --destination '$web' --source web --overwrite
       - name: Summary
         run: echo "Site - ${{ needs.infra-azure.outputs.web_url }}" >> "$GITHUB_STEP_SUMMARY"

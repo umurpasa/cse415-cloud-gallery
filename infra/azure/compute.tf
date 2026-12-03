@@ -1,11 +1,38 @@
-# ---------- Front end: Static Web Apps (Free) ----------
-resource "azurerm_static_web_app" "web" {
-  name                = "swa-gallery-${local.suffix}"
-  resource_group_name = azurerm_resource_group.main.name
-  location            = var.swa_location
-  sku_tier            = "Free"
-  sku_size            = "Free"
-  tags                = local.tags
+# ---------- Front end: Storage static website ----------
+# Static Web Apps is not offered in the regions this Azure for Students
+# subscription may use, so the site is served from a storage account.
+resource "azurerm_storage_account" "web" {
+  name                     = "stgalleryweb${local.suffix}"
+  resource_group_name      = azurerm_resource_group.main.name
+  location                 = azurerm_resource_group.main.location
+  account_tier             = "Standard"
+  account_replication_type = "LRS"
+  account_kind             = "StorageV2"
+  min_tls_version          = "TLS1_2"
+  tags                     = local.tags
+}
+
+# The pipeline uploads the site with its Entra identity (no account key).
+resource "azurerm_role_assignment" "web_pipeline" {
+  scope                = azurerm_storage_account.web.id
+  role_definition_name = "Storage Blob Data Owner"
+  principal_id         = data.azurerm_client_config.current.object_id
+}
+
+resource "time_sleep" "web_rbac" {
+  depends_on      = [azurerm_role_assignment.web_pipeline]
+  create_duration = "60s"
+}
+
+resource "azurerm_storage_account_static_website" "web" {
+  storage_account_id = azurerm_storage_account.web.id
+  index_document     = "index.html"
+  error_404_document = "index.html"
+  depends_on         = [time_sleep.web_rbac]
+}
+
+locals {
+  web_origin = trimsuffix(azurerm_storage_account.web.primary_web_endpoint, "/")
 }
 
 # ---------- API: Azure Functions, Flex Consumption (scales to zero) ----------
@@ -72,7 +99,7 @@ resource "azurerm_function_app_flex_consumption" "api" {
   site_config {
     cors {
       allowed_origins = [
-        "https://${azurerm_static_web_app.web.default_host_name}",
+        local.web_origin,
         "http://localhost:5500",
       ]
     }
