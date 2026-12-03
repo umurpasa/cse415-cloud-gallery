@@ -40,7 +40,7 @@ jobs:
         with:
           terraform_version: ${{ env.TF_VERSION }}
       - name: Terraform format
-        run: terraform fmt -check -recursive infra
+        run: terraform fmt -check -diff -recursive infra
 
   plan:
     needs: checks
