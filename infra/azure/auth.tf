@@ -28,6 +28,11 @@ resource "azuread_application" "gallery" {
       "http://localhost:5500/",
     ]
   }
+
+  # The identifier URI is managed by azuread_application_identifier_uri below.
+  lifecycle {
+    ignore_changes = [identifier_uris]
+  }
 }
 
 resource "azuread_application_identifier_uri" "gallery" {

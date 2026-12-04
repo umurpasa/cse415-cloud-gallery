@@ -68,6 +68,7 @@ async function loadGallery() {
   const photos = await api("/photos");
   const gallery = $("gallery");
   gallery.innerHTML = "";
+  $("photo-count").textContent = `${photos.length} photo${photos.length === 1 ? "" : "s"}`;
   if (photos.length === 0) {
     gallery.textContent = "No photos yet.";
     return;

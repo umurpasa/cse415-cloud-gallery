@@ -99,9 +99,9 @@ data "archive_file" "thumbnail" {
 }
 
 resource "aws_iam_role" "lambda" {
-  name               = "cse415-gallery-thumbnail"
+  name = "cse415-gallery-thumbnail"
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
       Principal = { Service = "lambda.amazonaws.com" }
@@ -116,10 +116,10 @@ resource "aws_iam_role_policy_attachment" "lambda_logs" {
 }
 
 resource "aws_iam_role_policy" "lambda" {
-  name   = "thumbnail-access"
-  role   = aws_iam_role.lambda.id
+  name = "thumbnail-access"
+  role = aws_iam_role.lambda.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [
       { Effect = "Allow", Action = ["s3:GetObject"], Resource = "${aws_s3_bucket.photos.arn}/uploads/*" },
       { Effect = "Allow", Action = ["s3:PutObject"], Resource = "${aws_s3_bucket.photos.arn}/thumbs/*" },
@@ -176,10 +176,10 @@ resource "aws_iam_user" "presigner" {
 }
 
 resource "aws_iam_user_policy" "presigner" {
-  name   = "presign-photos"
-  user   = aws_iam_user.presigner.name
+  name = "presign-photos"
+  user = aws_iam_user.presigner.name
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
       Action   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
