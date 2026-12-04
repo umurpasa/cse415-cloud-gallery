@@ -50,7 +50,8 @@ jobs:
           terraform init -input=false -backend-config="storage_account_name=${{ vars.TFSTATE_AZURE_SA }}"
           terraform destroy -input=false -auto-approve \
             -var="api_app_name=${API_APP_NAME}" \
-            -var="aws_state_bucket=${{ vars.TFSTATE_AWS_BUCKET }}"
+            -var="aws_state_bucket=${{ vars.TFSTATE_AWS_BUCKET }}" \
+            -var="admin_object_id=${{ vars.ADMIN_OBJECT_ID }}"
       - name: Destroy AWS
         working-directory: infra/aws
         run: |

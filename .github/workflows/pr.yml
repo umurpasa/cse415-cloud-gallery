@@ -79,7 +79,8 @@ jobs:
           terraform validate
           terraform plan -input=false -no-color \
             -var="api_app_name=${API_APP_NAME}" \
-            -var="aws_state_bucket=${{ vars.TFSTATE_AWS_BUCKET }}" | tee ../../plan-azure.txt
+            -var="aws_state_bucket=${{ vars.TFSTATE_AWS_BUCKET }}" \
+            -var="admin_object_id=${{ vars.ADMIN_OBJECT_ID }}" | tee ../../plan-azure.txt
 
       - name: Post plan summary to the PR
         uses: actions/github-script@v8
