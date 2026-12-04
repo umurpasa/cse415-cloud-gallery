@@ -182,7 +182,19 @@ always-on resources (no VMs, NAT gateways or Kubernetes).
 
 Budget alerts at USD 5 are set on both accounts.
 
-**Actual cost:** _screenshots will be added_
+### Actual cost (4 December 2026, project deployed since 3 December)
+
+**Azure:** current charges for December are **$0.00** (forecast $3.52 for the month,
+extrapolated from the first days of deployments). The $1.45 in the November period
+is an earlier homework (two VMs), not this project. $98.55 of the $100 student
+credit remains.
+
+![Azure cost summary](docs/cost-azure.png)
+
+**AWS:** amount used **$0.00** against the $5 budget (Cost Explorer was still
+preparing its first data when this was taken).
+
+![AWS budget](docs/cost-aws-budget.png)
 
 ## Contributions
 
