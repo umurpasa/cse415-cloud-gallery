@@ -5,7 +5,7 @@ photos, and an event-triggered function on AWS creates thumbnails and reports
 back to the API on Azure. Everything is created with Terraform and deployed by
 GitHub Actions through OIDC (no cloud keys in the repository).
 
-**Demo video:** _link will be added here_
+**Demo video (≤ 10 min):** https://www.youtube.com/watch?v=UT58pD5DRT4
 **Live site (while deployed):** https://stgalleryweb18626b.z1.web.core.windows.net
 
 ## Architecture
