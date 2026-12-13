@@ -43,7 +43,7 @@ data "terraform_remote_state" "aws" {
 locals {
   aws    = data.terraform_remote_state.aws.outputs
   suffix = substr(md5(data.azurerm_client_config.current.subscription_id), 0, 6)
-  tags   = { project = "cse415-gallery", managed_by = "terraform" }
+  tags   = { project = "cse415-gallery", managed_by = "terraform", course = "CSE415" }
 }
 
 resource "azurerm_resource_group" "main" {

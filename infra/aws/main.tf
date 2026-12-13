@@ -16,7 +16,7 @@ terraform {
 provider "aws" {
   region = var.region
   default_tags {
-    tags = { project = "cse415-gallery", managed_by = "terraform" }
+    tags = { project = "cse415-gallery", managed_by = "terraform", course = "CSE415" }
   }
 }
 
